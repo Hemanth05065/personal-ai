@@ -23,6 +23,8 @@ dev = [
   "ruff>=0.8,<1",
 ]
 postgres = ["psycopg[binary]>=3.2,<4"]
+# Local dictation. faster-whisper's own decoder breaks on PyAV 15+, so the app decodes itself.
+voice = ["faster-whisper>=1.2,<2"]
 
 [tool.setuptools.packages.find]
 include = ["backend*"]

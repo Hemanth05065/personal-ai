@@ -27,3 +27,6 @@ security/promptfoo/.promptfoo/
 # Throwaway database and workspaces of eval/agent_eval.py.
 eval/.work/
 .demo-audit/
+
+# Local speech model for dictation (downloaded once, see readme).
+models/

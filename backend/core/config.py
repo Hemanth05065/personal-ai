@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     web_lookups_enabled: bool = True
     # Everyday (non-coding) questions: search the web and open a result before answering.
     web_search_first: bool = True
+    # Dictation runs on this computer with faster-whisper (optional package). The model
+    # folder is downloaded once; transcription never goes online. Empty turns it off.
+    whisper_model_dir: str = "models/whisper-base"
     allowed_origins: str = "http://localhost:5173"
     max_context_messages: int = 20
     workspace_dir: Path = Path("assistant_workspace")

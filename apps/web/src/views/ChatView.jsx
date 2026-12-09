@@ -145,18 +145,48 @@ export default function ChatView({ chat, notify, modelReady, refreshSafety }) {
     refreshSafety(); // a proposal changes the approvals count in the top bar
   }
 
-  function dictate() {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) { notify("Dictation isn’t supported by this browser.", "error"); return; }
-    const recognition = new Recognition();
-    recognition.lang = navigator.language || "en-US";
-    recognition.interimResults = false;
-    recognition.onstart = () => setListening(true);
-    recognition.onend = () => setListening(false);
-    recognition.onerror = (event) => { setListening(false); notify(`Dictation failed: ${event.error}`, "error"); };
-    recognition.onresult = (event) => setInput((current) => `${current}${current ? " " : ""}${event.results[0][0].transcript}`);
-    recognition.start();
+  // Dictation is recorded here and transcribed by the local server (faster-whisper).
+  // The browser's own speech recognition is never used: Chrome sends that audio to Google.
+  const recorder = useRef(null);
+  const [transcribing, setTranscribing] = useState(false);
+  async function dictate() {
+    if (recorder.current) { recorder.current.stop(); return; }
+    let stream;
+    try {
+      const status = await request("/voice/status");
+      if (!status.local_dictation) {
+        notify("Local dictation isn’t set up on this computer yet (see the readme). Your voice is never sent online.", "error");
+        return;
+      }
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      notify(error.name === "NotAllowedError" ? "Microphone access was blocked." : error.message, "error");
+      return;
+    }
+    const chunks = [];
+    const media = new MediaRecorder(stream);
+    recorder.current = media;
+    media.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+    media.onstop = async () => {
+      stream.getTracks().forEach((track) => track.stop());
+      recorder.current = null;
+      setListening(false);
+      if (!chunks.length) return;
+      const audio = new Blob(chunks, { type: media.mimeType || "audio/webm" });
+      setTranscribing(true);
+      try {
+        const language = encodeURIComponent(navigator.language || "");
+        const { text } = await request(`/voice/transcribe?language=${language}`,
+          { method: "POST", body: audio, headers: { "Content-Type": audio.type } });
+        if (text) setInput((current) => `${current}${current ? " " : ""}${text}`);
+        else notify("No speech was heard. Try again a little closer to the microphone.");
+      } catch (error) { notify(`Dictation failed: ${error.message}`, "error"); }
+      finally { setTranscribing(false); }
+    };
+    media.start();
+    setListening(true);
   }
+  useEffect(() => () => recorder.current?.stop(), []);
 
   function speak(text) {
     if (!("speechSynthesis" in window)) { notify("Reading aloud isn’t supported by this browser.", "error"); return; }
@@ -216,7 +246,8 @@ export default function ChatView({ chat, notify, modelReady, refreshSafety }) {
         {web?.available && <button type="button" className={`btn btn-sm do-it${web.on ? " is-on" : ""}`} aria-pressed={web.on} onClick={toggleWeb}
           title="When on, everyday questions are sent to DuckDuckGo before the assistant answers">Web search: {web.on ? "On" : "Off"}</button>}
         {doIt !== null && <button type="button" className={`btn btn-sm do-it${doIt ? " is-on" : ""}`} aria-pressed={doIt} onClick={toggleDoIt}>Do-it mode: {doIt ? "On" : "Off"}</button>}
-        <button type="button" className="btn" onClick={dictate} aria-pressed={listening}>{listening ? "Listening..." : "Dictate"}</button>
+        <button type="button" className="btn" onClick={dictate} aria-pressed={listening} disabled={transcribing}
+          title="Recorded and turned into text on this computer">{transcribing ? "Transcribing…" : listening ? "Stop dictating" : "Dictate"}</button>
         {busy
           ? <button type="button" className="btn btn-primary" onClick={chat.stop}>Stop</button>
           : <button type="submit" className="btn btn-primary" disabled={!input.trim()}>Send</button>}

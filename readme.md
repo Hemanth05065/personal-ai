@@ -102,7 +102,11 @@ are not tested.
 - **Research**: cited reports from Wikipedia, summarised locally
 - **Safety**: sign-in with device-bound sessions, viewer/operator/admin roles, exact
   single-use approvals, an emergency stop, and a tamper-evident audit log
-- **Voice**: browser dictation and read-aloud
+- **Encrypted at rest**: chats, memory, reminders, tasks and tool results are
+  encrypted in the database with a key only your Windows account can unlock
+  (DPAPI). Older data is encrypted on the next start; see `docs/security-model.md`
+- **Voice**: dictation transcribed on this computer (faster-whisper; your voice is never
+  sent online) and read-aloud
 - Installable as a PWA; SQLite by default, optional PostgreSQL/Docker stack
 
 Purchases, money transfers, deleting files, changing credentials, physical-security
@@ -161,8 +165,8 @@ Copy `.env.example` to `.env`.
   production containers require it and fail closed when unavailable.
 - `ASSISTANT_OPENSHELL_ENABLED`: detects a supported NVIDIA OpenShell install;
   it never enables a host-shell fallback.
-- `ASSISTANT_MASTER_KEY`: optional external vault root; otherwise a protected
-  local key is created in `.security/`.
+- `ASSISTANT_MASTER_KEY`: optional key passphrase for the vault and the encrypted
+  database; otherwise a key is created in `.security/`, wrapped with Windows DPAPI.
 - `VITE_API_URL` and `VITE_API_KEY`: matching web-client settings.
 
 Do not put credentials into prompts, memories, task arguments, or audit details.
@@ -210,8 +214,24 @@ and the [OpenShell deployment note](security/openshell/README.md).
 Research uses Wikipedia's free API and sends retrieved excerpts to the local
 Ollama model. Reports include numbered source links.
 
-AI chat remains local. Basic voice dictation and playback use browser/operating
-system speech capabilities; offline availability depends on the browser and OS.
+AI chat remains local, and so does dictation: **Dictate** records in the browser and
+the local server turns it into text with faster-whisper. The audio is not saved. The
+browser's built-in speech recognition is never used, because Chrome sends that audio
+to Google. Read aloud uses the operating system's voices.
+
+Set up dictation once (about 200 MB, free):
+
+```powershell
+.venv\Scripts\python.exe -m pip install -e ".[voice]"
+```
+
+```powershell
+.venv\Scripts\python.exe -c "from faster_whisper.utils import download_model; download_model('base', output_dir='models/whisper-base')"
+```
+
+After that it works offline. `ASSISTANT_WHISPER_MODEL_DIR` points at another model
+folder (for example `small` for better accuracy, slower); empty turns dictation off.
+Until it's set up, Dictate says so instead of falling back to an online service.
 
 The production client is a Progressive Web App. Use the browser's Install or
 Add to Home Screen command on Windows, Android, iOS, macOS, or Linux. The

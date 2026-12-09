@@ -24,9 +24,15 @@ resume autonomous actions until the cause is understood.
 ## Backup and recovery
 
 Back up the database, `.security/master.key`, and `.security/audit.key`
-together to encrypted storage. Without `master.key`, vault ciphertext is not
-recoverable; without `audit.key`, historical records cannot be verified. Never
-commit `.security`, `.env`, databases, or backups.
+together to encrypted storage. Without `master.key`, the vault and the encrypted
+database columns are not recoverable; without `audit.key`, historical records
+cannot be verified. Never commit `.security`, `.env`, databases, or backups.
+
+On Windows `master.key` is wrapped with DPAPI, so it opens only for the Windows
+account that created it. A copy on another computer, or after an administrator
+resets your password, can't be opened. Keep a backup that doesn't depend on
+DPAPI, or set `ASSISTANT_MASTER_KEY` from a passphrase you keep elsewhere (set it
+before the first start: data encrypted with one key can't be read with another).
 
 ## Secret handling
 

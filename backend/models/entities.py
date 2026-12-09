@@ -5,6 +5,7 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
+from backend.models.encrypted import EncryptedBytes, EncryptedText
 
 
 def new_id() -> str:
@@ -19,7 +20,7 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    title: Mapped[str] = mapped_column(String(200), default="New conversation")
+    title: Mapped[str] = mapped_column(EncryptedText, default="New conversation")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     messages: Mapped[list["Message"]] = relationship(
         back_populates="conversation", cascade="all, delete-orphan"
@@ -32,7 +33,7 @@ class Message(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"))
     role: Mapped[str] = mapped_column(String(20))
-    content: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
 
@@ -41,7 +42,7 @@ class Memory(Base):
     __tablename__ = "memories"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    content: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(EncryptedText)
     category: Mapped[str] = mapped_column(String(50), default="preference")
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -54,8 +55,8 @@ class Task(Base):
     __tablename__ = "tasks"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    title: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str] = mapped_column(Text, default="")
+    title: Mapped[str] = mapped_column(EncryptedText)
+    description: Mapped[str] = mapped_column(EncryptedText, default="")
     status: Mapped[str] = mapped_column(String(30), default="planned")
     risk_level: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -68,7 +69,7 @@ class Approval(Base):
     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"))
     action: Mapped[str] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(20), default="pending")
-    reason: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
@@ -77,10 +78,10 @@ class ApprovalContext(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     approval_id: Mapped[str] = mapped_column(ForeignKey("approvals.id"), unique=True, index=True)
-    description: Mapped[str] = mapped_column(Text)
-    justification: Mapped[str] = mapped_column(Text)
-    targets: Mapped[str] = mapped_column(Text, default="[]")
-    consequences: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(EncryptedText)
+    justification: Mapped[str] = mapped_column(EncryptedText)
+    targets: Mapped[str] = mapped_column(EncryptedText, default="[]")
+    consequences: Mapped[str] = mapped_column(EncryptedText)
     requested_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
@@ -91,9 +92,9 @@ class ToolCall(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), index=True)
     tool_name: Mapped[str] = mapped_column(String(100))
-    arguments: Mapped[str] = mapped_column(Text, default="{}")
+    arguments: Mapped[str] = mapped_column(EncryptedText, default="{}")
     status: Mapped[str] = mapped_column(String(30), default="pending")
-    result: Mapped[str] = mapped_column(Text, default="")
+    result: Mapped[str] = mapped_column(EncryptedText, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -104,7 +105,7 @@ class Automation(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     title: Mapped[str] = mapped_column(String(200))
     action: Mapped[str] = mapped_column(String(100))
-    arguments: Mapped[str] = mapped_column(Text, default="{}")
+    arguments: Mapped[str] = mapped_column(EncryptedText, default="{}")
     interval_minutes: Mapped[int] = mapped_column(default=60)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     next_run: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -219,7 +220,7 @@ class Reminder(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     owner_id: Mapped[str] = mapped_column(String(36), index=True)
-    text: Mapped[str] = mapped_column(String(500))
+    text: Mapped[str] = mapped_column(EncryptedText)
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     fired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -248,7 +249,7 @@ class FileVersion(Base):
     path: Mapped[str] = mapped_column(String(1000))
     existed: Mapped[bool] = mapped_column(Boolean, default=False)
     # None when the file didn't exist, or was too large to keep a copy of.
-    previous: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    previous: Mapped[bytes | None] = mapped_column(EncryptedBytes, nullable=True)
     # sha256 of what the write produced; undo refuses if the file changed since.
     written_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -277,7 +278,7 @@ class DocumentChunk(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     path: Mapped[str] = mapped_column(String(1000), index=True)
     chunk_index: Mapped[int] = mapped_column(default=0)
-    content: Mapped[str] = mapped_column(Text)
+    content: Mapped[str] = mapped_column(EncryptedText)
     embedding: Mapped[bytes] = mapped_column(LargeBinary)
 
 

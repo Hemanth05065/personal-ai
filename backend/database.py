@@ -100,8 +100,76 @@ def add_missing_columns(target: Engine) -> None:
                     connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
+if settings.database_url.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def _overwrite_deleted_data(connection, _record) -> None:
+        # Deleted or replaced rows are zeroed in the file instead of lingering in free pages.
+        connection.execute("PRAGMA secure_delete = ON")
+
+
+# ---------------------------------------------------------------------------
+# Encryption at rest
+#
+# Private columns use EncryptedText / EncryptedBytes (backend/models/encrypted.py).
+# Rows saved before that are rewritten once, in one transaction, at startup. On SQLite
+# the file is then vacuumed so the old plain text doesn't survive in free pages.
+# ---------------------------------------------------------------------------
+ENCRYPTED_COLUMNS: dict[str, tuple[str, ...]] = {
+    "conversations": ("title",),
+    "messages": ("content",),
+    "memories": ("content",),
+    "tasks": ("title", "description"),
+    "approvals": ("reason",),
+    "approval_contexts": ("description", "justification", "targets", "consequences"),
+    "tool_calls": ("arguments", "result"),
+    "automations": ("arguments",),
+    "reminders": ("text",),
+    "file_versions": ("previous",),
+    "document_chunks": ("content",),
+}
+# Columns that were VARCHAR(n) before; ciphertext is longer, so PostgreSQL needs TEXT.
+WIDENED_COLUMNS = {"conversations": ("title",), "tasks": ("title",), "reminders": ("text",)}
+
+
+def encrypt_existing_rows(target: Engine) -> int:
+    """Encrypt values stored before encryption existed. Returns how many were rewritten."""
+    from backend.models.encrypted import encrypt_blob, encrypt_text, is_encrypted
+
+    inspector = inspect(target)
+    tables = set(inspector.get_table_names())
+    rewritten = 0
+    with target.begin() as connection:
+        if target.dialect.name == "postgresql":
+            for table, columns in WIDENED_COLUMNS.items():
+                if table not in tables:
+                    continue
+                limited = {c["name"] for c in inspector.get_columns(table) if getattr(c["type"], "length", None)}
+                for column in set(columns) & limited:
+                    connection.execute(text(f"ALTER TABLE {table} ALTER COLUMN {column} TYPE TEXT"))
+        for table, columns in ENCRYPTED_COLUMNS.items():
+            if table not in tables:
+                continue
+            for column in columns:
+                rows = connection.execute(text(f"SELECT id, {column} FROM {table} WHERE {column} IS NOT NULL")).all()
+                for row_id, value in rows:
+                    if is_encrypted(value):
+                        continue
+                    if isinstance(value, (bytes, memoryview)):
+                        new_value = encrypt_blob(bytes(value))
+                    else:
+                        new_value = encrypt_text(value)
+                    connection.execute(text(f"UPDATE {table} SET {column} = :value WHERE id = :id"),
+                                       {"value": new_value, "id": row_id})
+                    rewritten += 1
+    if rewritten and target.dialect.name == "sqlite" and target.url.database not in (None, "", ":memory:"):
+        with target.connect() as connection:
+            connection.execution_options(isolation_level="AUTOCOMMIT").execute(text("VACUUM"))
+    return rewritten
+
+
 def init_db() -> None:
     from backend.models import entities  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
     add_missing_columns(engine)
+    encrypt_existing_rows(engine)

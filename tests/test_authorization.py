@@ -97,7 +97,8 @@ def _make_due(automation_id: str) -> None:
 
 def _tasks_for(automation_id: str) -> int:
     with SessionLocal() as db:
-        return len(db.scalars(select(Task).where(Task.description.contains(automation_id))).all())
+        # Descriptions are encrypted at rest, so match after decryption.
+        return sum(automation_id in task.description for task in db.scalars(select(Task)))
 
 
 def test_automation_runs_with_owner_current_role(sign_in):

@@ -124,8 +124,20 @@ localhost, and session cookies aren't marked `Secure` by default.
 
 ## Known limits
 
-- **The database isn't encrypted.** Chats, memories and reminders are readable by
-  anyone with access to your Windows account. Only vault secrets are encrypted.
+- **The database is encrypted, but not against your own Windows account.**
+  - **What is encrypted:** chats and their titles, memories, reminders, tasks,
+    approval details, tool arguments and results, scheduled-rule arguments, file
+    copies kept for Undo, and the file-search text (`ENCRYPTED_COLUMNS` in
+    `backend/database.py`). Each value is encrypted on its own with Fernet.
+  - **The key:** `.security/master.key` is wrapped with Windows DPAPI
+    (`backend/security/vault.py`), so a copied database or key file is unreadable
+    on another computer or Windows account. Nothing system-wide is changed: no
+    BitLocker, no Windows settings.
+  - **What it doesn't stop:** anything running as you on this computer can ask
+    Windows to unwrap the key. An administrator resetting your Windows password
+    (rather than you changing it) also loses DPAPI keys, and then the data with them.
+  - **Not encrypted:** ids, roles, timestamps, statuses, the audit logs and security
+    findings, the search embeddings, and your workspace files themselves.
 - **The audit key lives on the same disk as the log.**
   - **Where:** `.security/audit.key`, 32 random bytes, created on first use
     (`backend/security/audit.py`). `ASSISTANT_SECURITY_DIR` can move the folder.
