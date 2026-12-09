@@ -29,4 +29,4 @@ eval/.work/
 .demo-audit/
 
 # Local speech model for dictation (downloaded once, see readme).
-models/
+/models/
