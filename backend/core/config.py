@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # Dictation runs on this computer with faster-whisper (optional package). The model
     # folder is downloaded once; transcription never goes online. Empty turns it off.
     whisper_model_dir: str = "models/whisper-base"
+    # Encrypted backups (python -m backend.backup). Point backup_dir at another drive or
+    # a USB stick so a disk failure doesn't take the backups too. 0 hours: manual only.
+    backup_dir: str = "backups"
+    backup_every_hours: int = 24
+    backup_keep: int = 14
     allowed_origins: str = "http://localhost:5173"
     max_context_messages: int = 20
     workspace_dir: Path = Path("assistant_workspace")

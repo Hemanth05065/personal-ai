@@ -23,16 +23,37 @@ resume autonomous actions until the cause is understood.
 
 ## Backup and recovery
 
-Back up the database, `.security/master.key`, and `.security/audit.key`
-together to encrypted storage. Without `master.key`, the vault and the encrypted
-database columns are not recoverable; without `audit.key`, historical records
-cannot be verified. Never commit `.security`, `.env`, databases, or backups.
-
 On Windows `master.key` is wrapped with DPAPI, so it opens only for the Windows
 account that created it. A copy on another computer, or after an administrator
-resets your password, can't be opened. Keep a backup that doesn't depend on
-DPAPI, or set `ASSISTANT_MASTER_KEY` from a passphrase you keep elsewhere (set it
-before the first start: data encrypted with one key can't be read with another).
+resets your password, can't be opened. Encrypted backups cover this:
+
+```powershell
+.venv\Scripts\python.exe -m backend.backup setup
+```
+
+`setup` asks for a backup passphrase (12+ characters, typed at a hidden prompt, never
+stored). After that the running assistant saves a backup every
+`ASSISTANT_BACKUP_EVERY_HOURS` (24) to `ASSISTANT_BACKUP_DIR` (`backups/`) and keeps
+the newest `ASSISTANT_BACKUP_KEEP` (14). Point the folder at another drive or a USB
+stick: a backup on the same disk doesn't survive that disk failing.
+
+Each `.paibackup` file holds the database, `master.key` and `audit.key`:
+- **Encryption:** AES-256-GCM with a random backup key. That key is stored in the
+  file encrypted with your passphrase (scrypt, n=2^17, r=8, p=1), so only the file and
+  the passphrase are needed to restore, on any computer.
+- **Scheduled backups:** they don't ask for the passphrase, because a second copy of
+  the backup key is kept encrypted with the master key.
+- **No plain copy on disk:** the database is copied in memory, never as a plain
+  temporary file.
+- **Tamper check:** any change to the file is detected when it's opened.
+
+Other commands: `create` (now), `list`, `verify FILE` (opens it and checks the
+database), and `restore FILE`. Stop the assistant before `restore`; it keeps the
+current database as `assistant.db.before-restore`. Running `setup` again changes the
+passphrase for new backups; older ones still need the old passphrase.
+
+Without the passphrase a backup can't be opened by anyone, including you. Never
+commit `.security`, `.env`, databases, or backups.
 
 ## Secret handling
 

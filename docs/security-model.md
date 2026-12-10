@@ -135,7 +135,8 @@ localhost, and session cookies aren't marked `Secure` by default.
     BitLocker, no Windows settings.
   - **What it doesn't stop:** anything running as you on this computer can ask
     Windows to unwrap the key. An administrator resetting your Windows password
-    (rather than you changing it) also loses DPAPI keys, and then the data with them.
+    (rather than you changing it) also loses DPAPI keys. Encrypted backups
+    (`python -m backend.backup`, see `docs/security.md`) are the way back.
   - **Not encrypted:** ids, roles, timestamps, statuses, the audit logs and security
     findings, the search embeddings, and your workspace files themselves.
 - **The audit key lives on the same disk as the log.**

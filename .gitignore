@@ -30,3 +30,4 @@ eval/.work/
 
 # Local speech model for dictation (downloaded once, see readme).
 /models/
+/backups/

@@ -105,6 +105,8 @@ are not tested.
 - **Encrypted at rest**: chats, memory, reminders, tasks and tool results are
   encrypted in the database with a key only your Windows account can unlock
   (DPAPI). Older data is encrypted on the next start; see `docs/security-model.md`
+- **Encrypted backups**: daily, protected by a passphrase only you know, and
+  restorable on any computer (`python -m backend.backup setup`; see `docs/security.md`)
 - **Voice**: dictation transcribed on this computer (faster-whisper; your voice is never
   sent online) and read-aloud
 - Installable as a PWA; SQLite by default, optional PostgreSQL/Docker stack

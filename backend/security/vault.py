@@ -105,17 +105,31 @@ def _load_key_file(path: Path) -> bytes:
     return key
 
 
+def raw_key() -> bytes:
+    """The unwrapped key (44 bytes, urlsafe base64). Only for encrypted backups."""
+    configured = get_settings().master_key
+    if configured:
+        return base64.urlsafe_b64encode(hashlib.sha256(configured.encode()).digest())
+    return _load_key_file(_key_file())
+
+
+def install_key(key: bytes) -> None:
+    """Replace the key file with this key (wrapped with DPAPI on Windows). Used by restore."""
+    if len(key) != 44:
+        raise VaultError("That isn't a valid master key.")
+    path = _key_file()
+    stored = DPAPI_PREFIX + base64.b64encode(_dpapi(key, True)) if dpapi_available() else key
+    _write_private(path, stored)
+    forget_cached_key()
+
+
 def _fernet() -> Fernet:
     configured = get_settings().master_key
     cache_key = ("env", hashlib.sha256(configured.encode()).hexdigest()) if configured else ("file", str(_key_file()))
     with _lock:
         cached = _cache.get(cache_key)
         if cached is None:
-            if configured:
-                key = base64.urlsafe_b64encode(hashlib.sha256(configured.encode()).digest())
-            else:
-                key = _load_key_file(_key_file())
-            cached = _cache[cache_key] = Fernet(key)
+            cached = _cache[cache_key] = Fernet(raw_key())
         return cached
 
 

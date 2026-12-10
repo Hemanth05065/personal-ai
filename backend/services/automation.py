@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from datetime import timedelta
 
 from sqlalchemy import select
@@ -23,6 +24,8 @@ from backend.security.emergency import emergency_active
 from backend.services.execution import execute_tool_call
 from backend.services.reminders import fire_due_reminders
 from backend.services.tools import TOOL_RISKS
+
+logger = logging.getLogger(__name__)
 
 # Principals that have no row in the users table (API key, auth disabled in development).
 SERVICE_PRINCIPALS = {"service", "local-development"}
@@ -140,4 +143,21 @@ async def automation_loop() -> None:
     while True:
         await asyncio.to_thread(run_due_automations)
         await asyncio.to_thread(fire_reminders)
+        await asyncio.to_thread(_scheduled_backup)
         await asyncio.sleep(30)
+
+
+def _scheduled_backup() -> None:
+    import sqlite3
+
+    from backend.security.vault import VaultError
+    from backend.services.backup import BackupError, run_scheduled_backup
+
+    try:
+        path = run_scheduled_backup()
+    except (BackupError, VaultError, OSError, sqlite3.Error) as exc:
+        # A failed backup (full disk, USB stick removed) must not stop reminders and automations.
+        logger.warning("Scheduled backup failed: %s", exc)
+        return
+    if path:
+        logger.info("Encrypted backup saved: %s", path.name)
