@@ -225,6 +225,23 @@ class Reminder(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     fired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    # None, or daily / weekdays / weekly / monthly: when it fires, the next one is scheduled.
+    repeat: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+
+class Todo(Base):
+    """An item on your to-do list. Open until done_at is set."""
+
+    __tablename__ = "todos"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(String(36), index=True)
+    title: Mapped[str] = mapped_column(EncryptedText)
+    notes: Mapped[str] = mapped_column(EncryptedText, default="")
+    # A local calendar day, YYYY-MM-DD; None means no due date.
+    due_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class UserSetting(Base):

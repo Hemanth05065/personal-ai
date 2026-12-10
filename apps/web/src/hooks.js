@@ -33,7 +33,7 @@ export function useMedia(query) {
   return matches;
 }
 
-const VIEW_IDS = ["chat", "research", "memory", "reminders", "files", "tasks", "security"];
+const VIEW_IDS = ["chat", "todos", "research", "memory", "reminders", "files", "tasks", "security"];
 
 export function useRoute() {
   const read = () => {
@@ -199,7 +199,7 @@ export function useReminders(enabled, notify) {
   return {
     items, status, error, refresh,
     due: items.filter((item) => item.status === "fired"),
-    create: (text, dueAt) => act(() => request("/reminders", { method: "POST", body: JSON.stringify({ text, due_at: dueAt }) }), "Reminder set."),
+    create: (text, dueAt, repeat = null) => act(() => request("/reminders", { method: "POST", body: JSON.stringify({ text, due_at: dueAt, repeat }) }), "Reminder set."),
     dismiss: (id) => act(() => request(`/reminders/${id}/dismiss`, { method: "POST" })),
     cancel: (id) => act(() => request(`/reminders/${id}`, { method: "DELETE" }), "Reminder cancelled."),
   };

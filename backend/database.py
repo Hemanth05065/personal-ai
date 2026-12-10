@@ -84,6 +84,7 @@ ADDED_COLUMNS: dict[str, dict[str, str]] = {
     "automations": {"owner_id": "VARCHAR(36)", "owner_role": "VARCHAR(30)"},
     "memories": {"created_by": "VARCHAR(64)"},
     "user_settings": {"web_search": "BOOLEAN"},
+    "reminders": {"repeat": "VARCHAR(20)"},
 }
 
 
@@ -124,6 +125,7 @@ ENCRYPTED_COLUMNS: dict[str, tuple[str, ...]] = {
     "tool_calls": ("arguments", "result"),
     "automations": ("arguments",),
     "reminders": ("text",),
+    "todos": ("title", "notes"),
     "file_versions": ("previous",),
     "document_chunks": ("content",),
 }

@@ -22,6 +22,32 @@ function Progress({ text }) {
   return <p className="progress" role="status"><span className="progress-dot" aria-hidden="true" />{text}</p>;
 }
 
+/** Today at a glance, on the empty chat: overdue and due to-dos, and the rest of today's reminders. */
+function Today({ show }) {
+  const [day, setDay] = useState(null);
+  useEffect(() => {
+    if (!show) return undefined;
+    let live = true;
+    request("/briefing").then((data) => { if (live) setDay(data); }).catch(() => { if (live) setDay(null); });
+    return () => { live = false; };
+  }, [show]);
+  if (!show || !day) return null;
+  const date = new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const time = (value) => new Date(value).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const empty = !day.overdue.length && !day.today.length && !day.reminders_today.length && !day.gone_off.length;
+  return <section className="today" aria-label="Today">
+    <p className="today-date">{date}</p>
+    {empty ? <p className="muted">Nothing due today{day.open_todos ? `; ${day.open_todos} open to-do${day.open_todos === 1 ? "" : "s"} on your list` : ""}.</p>
+      : <ul className="today-list">
+        {day.gone_off.map((item) => <li key={item.id} className="is-overdue">Reminder: {item.text}</li>)}
+        {day.overdue.map((item) => <li key={item.id} className="is-overdue">Overdue: {item.title}</li>)}
+        {day.today.map((item) => <li key={item.id}>{item.title}</li>)}
+        {day.reminders_today.map((item) => <li key={item.id}><span className="muted">{time(item.due_at)}</span> {item.text}</li>)}
+      </ul>}
+    <p className="today-links"><a href="#/todos">To-dos</a> · <a href="#/reminders">Reminders</a></p>
+  </section>;
+}
+
 function Sources({ sources }) {
   return <nav className="source-chips" aria-label="Sources">
     <span className="muted">Sources</span>
@@ -204,6 +230,7 @@ export default function ChatView({ chat, notify, modelReady, refreshSafety }) {
           <p className="muted">Replies come from this computer. {web?.on
             ? "Web search is on: everyday questions are sent to DuckDuckGo first, and those answers are labelled."
             : "Web searches send only the search words or link."}</p>
+          <Today show={!messages.length && !busy} />
           {modelReady === false && <p className="field-error" role="alert">Ollama isn’t running, so replies will fail. Start Ollama, then send your message.</p>}
         </div>}
         {messages.map((message, index) => {

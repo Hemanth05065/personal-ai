@@ -25,6 +25,9 @@ export function formatWhen(value) {
   return new Date(value).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
+const REPEATS = [["", "Once"], ["daily", "Every day"], ["weekdays", "Every weekday"], ["weekly", "Every week"], ["monthly", "Every month"]];
+const REPEAT_LABEL = Object.fromEntries(REPEATS);
+
 const SHORTCUTS = [["In 10 minutes", () => inMinutes(10)], ["In 1 hour", () => inMinutes(60)], ["Tomorrow 9:00", () => tomorrowAt(9)]];
 
 function NotificationSetting() {
@@ -42,14 +45,15 @@ function NotificationSetting() {
 export default function RemindersView({ reminders }) {
   const [text, setText] = useState("");
   const [when, setWhen] = useState(() => localInput(inMinutes(60)));
+  const [repeat, setRepeat] = useState("");
   const { items, status, error, refresh } = reminders;
 
   async function add(event) {
     event.preventDefault();
     const due = new Date(when);
     if (!text.trim() || Number.isNaN(due.getTime())) return;
-    if (await reminders.create(text.trim(), due.toISOString())) {
-      setText(""); setWhen(localInput(inMinutes(60)));
+    if (await reminders.create(text.trim(), due.toISOString(), repeat || null)) {
+      setText(""); setWhen(localInput(inMinutes(60))); setRepeat("");
     }
   }
 
@@ -65,6 +69,11 @@ export default function RemindersView({ reminders }) {
         </label>
         <label>When
           <input required type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} />
+        </label>
+        <label>Repeat
+          <select value={repeat} onChange={(event) => setRepeat(event.target.value)}>
+            {REPEATS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </label>
         <div className="row-actions">
           {SHORTCUTS.map(([label, make]) => <button key={label} type="button" className="btn btn-sm" onClick={() => setWhen(localInput(make()))}>{label}</button>)}
@@ -89,7 +98,7 @@ export default function RemindersView({ reminders }) {
           <section>
             <SectionHead title="Upcoming" count={`${upcoming.length}`} />
             {upcoming.length ? <ul className="rows">{upcoming.map((item) => <li key={item.id}>
-              <div><p>{item.text}</p><p className="muted">{formatWhen(item.due_at)}</p></div>
+              <div><p>{item.text}</p><p className="muted">{formatWhen(item.due_at)}{item.repeat && ` · ${REPEAT_LABEL[item.repeat]}`}</p></div>
               <ConfirmButton label={`Cancel reminder: ${item.text}`} confirmLabel="Cancel it" onConfirm={() => reminders.cancel(item.id)}>Cancel</ConfirmButton>
             </li>)}</ul> : <EmptyState title="Nothing coming up">Set a reminder above and it will go off here and as a notification.</EmptyState>}
           </section>

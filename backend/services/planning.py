@@ -18,7 +18,7 @@ from backend.security.audit import append_security_event
 from backend.security.auth import Principal
 from backend.security.emergency import emergency_active
 from backend.services.execution import execute_tool_call
-from backend.services.tools import NETWORK_TOOLS, SUPPORTED_TOOLS, TOOL_RISKS
+from backend.services.tools import NETWORK_TOOLS, PERSONAL_TOOLS, SUPPORTED_TOOLS, TOOL_RISKS
 
 
 class PlanRejected(Exception):
@@ -59,6 +59,9 @@ def plan_task(
         raise PlanRejected(403, decision.reason)
     if action not in SUPPORTED_TOOLS:
         raise PlanRejected(422, "This tool is not available in the local MVP.")
+    if action in PERSONAL_TOOLS:
+        # Always the person asking: never an owner named by a model or a client.
+        arguments = {**arguments, "owner": principal.user_id}
     # The server decides the real risk; a client (or model) claiming less is ignored.
     effective_risk = RiskLevel(max(requested_risk, TOOL_RISKS[action]))
     decision = evaluate_action(action, effective_risk, principal.role, emergency_active(db))
@@ -84,7 +87,8 @@ def plan_task(
         approval = Approval(task_id=task.id, action=action, reason=decision.reason)
         db.add(approval)
         db.flush()
-        targets = [str(arguments.get("path") or arguments.get("url") or arguments.get("query") or arguments.get("place") or "workspace")]
+        targets = [str(arguments.get("path") or arguments.get("url") or arguments.get("query") or arguments.get("place")
+                       or arguments.get("title") or arguments.get("text") or "workspace")]
         summary = description or title
         db.add(
             ApprovalContext(
@@ -96,6 +100,8 @@ def plan_task(
                     (
                         "This sends the text shown to a free web service over the internet. "
                         if action in NETWORK_TOOLS
+                        else "This changes your to-do list or reminders. "
+                        if action in PERSONAL_TOOLS
                         else "This action can change data in the authorized workspace. "
                     )
                     + "Approval is bound to the exact tool name and arguments and expires in 10 minutes."

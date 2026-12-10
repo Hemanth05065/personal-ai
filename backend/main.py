@@ -20,6 +20,7 @@ from backend.api import (
     search,
     security,
     tasks,
+    todos,
     voice,
 )
 from backend.api import (
@@ -144,6 +145,7 @@ app.include_router(settings_api.router, prefix="/api/v1")
 app.include_router(audit.router, prefix="/api/v1")
 app.include_router(automations.router, prefix="/api/v1")
 app.include_router(voice.router, prefix="/api/v1")
+app.include_router(todos.router, prefix="/api/v1")
 
 
 @app.get("/")

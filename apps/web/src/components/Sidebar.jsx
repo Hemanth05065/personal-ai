@@ -2,7 +2,7 @@ import React from "react";
 import { ConfirmButton } from "./ui.jsx";
 
 export const NAV = [
-  ["chat", "Chat"], ["research", "Research"], ["memory", "Memory"], ["reminders", "Reminders"],
+  ["chat", "Chat"], ["todos", "To-dos"], ["reminders", "Reminders"], ["research", "Research"], ["memory", "Memory"],
   ["files", "Files"], ["tasks", "Tasks and approvals"], ["security", "Security"],
 ];
 

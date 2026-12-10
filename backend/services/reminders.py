@@ -21,6 +21,16 @@ def fire_due_reminders(db: Session, owner_id: str | None = None) -> int:
     for reminder in due:
         reminder.status = "fired"
         reminder.fired_at = current
+        if reminder.repeat:
+            # A repeating reminder schedules its next time as it goes off.
+            from backend.services.todos import PersonalToolError, next_occurrence
+
+            try:
+                following = next_occurrence(reminder.due_at, reminder.repeat, current)
+            except PersonalToolError:
+                continue
+            db.add(Reminder(owner_id=reminder.owner_id, text=reminder.text, due_at=following,
+                            repeat=reminder.repeat))
     if due:
         db.commit()
     return len(due)

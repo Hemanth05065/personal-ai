@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator
@@ -22,6 +22,7 @@ RECENT_DAYS = 7
 class ReminderCreate(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     due_at: datetime
+    repeat: Literal["daily", "weekdays", "weekly", "monthly"] | None = None
 
     @field_validator("due_at")
     @classmethod
@@ -39,12 +40,14 @@ class ReminderRead(BaseModel):
     status: str
     fired_at: datetime | None
     created_at: datetime
+    repeat: str | None = None
 
     @classmethod
     def of(cls, item: Reminder) -> "ReminderRead":
         return cls(
             id=item.id, text=item.text, due_at=aware(item.due_at), status=item.status,
             fired_at=aware(item.fired_at) if item.fired_at else None, created_at=aware(item.created_at),
+            repeat=item.repeat,
         )
 
 
@@ -72,7 +75,8 @@ def list_reminders(principal: PrincipalDependency, db: Database) -> list[Reminde
 
 @router.post("", response_model=ReminderRead, status_code=201)
 def create_reminder(payload: ReminderCreate, principal: PrincipalDependency, db: Database) -> ReminderRead:
-    reminder = Reminder(owner_id=principal.user_id, text=payload.text.strip(), due_at=payload.due_at)
+    reminder = Reminder(owner_id=principal.user_id, text=payload.text.strip(), due_at=payload.due_at,
+                        repeat=payload.repeat)
     db.add(reminder)
     db.add(AuditLog(action="reminder.create", outcome="success", detail=reminder.id))
     db.commit()

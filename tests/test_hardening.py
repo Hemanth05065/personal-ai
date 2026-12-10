@@ -153,7 +153,8 @@ def test_every_tool_that_returns_outside_text_counts_as_a_content_read():
     must ask before the next write. Only tools proven not to return content are exempt."""
     from backend.services.agent import CONTENT_READS, TOOL_SPECS
 
-    returns_no_content = {"list_files", "write_file"}  # paths and outcomes only
+    # Paths and outcomes only; add_todo / add_reminder echo back just what the model sent.
+    returns_no_content = {"list_files", "write_file", "add_todo", "add_reminder"}
     assert set(TOOL_SPECS) - returns_no_content <= CONTENT_READS
 
 

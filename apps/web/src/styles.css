@@ -380,3 +380,15 @@ td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .preview-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s1) var(--s2); padding: var(--s2) var(--s4); border-top: 1px solid var(--border); font-size: var(--t-sm); }
 .preview-input label { display: block; grid-column: 1 / -1; font-weight: 600; }
 .preview-input textarea { min-height: 2.5rem; font-family: var(--font-mono); }
+
+/* To-dos and the Today card */
+.todo { display: flex; gap: 0.6rem; align-items: flex-start; flex: 1; cursor: pointer; }
+.todo input { margin-top: 0.3rem; width: 1.05rem; height: 1.05rem; flex: none; }
+.todo > span { display: flex; flex-direction: column; gap: 0.1rem; }
+.todo.is-done > span { text-decoration: line-through; color: var(--muted, #6b7280); }
+.todo-due { font-size: 0.85em; }
+.todo-due.is-overdue, .today-list .is-overdue { color: var(--danger, #b42318); }
+.today { text-align: left; border: 1px solid var(--border, #e5e7eb); border-radius: 0.75rem; padding: 0.9rem 1rem; margin: 1rem auto 0; max-width: 32rem; }
+.today-date { font-weight: 600; margin: 0 0 0.4rem; }
+.today-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.today-links { margin: 0.6rem 0 0; font-size: 0.9em; }

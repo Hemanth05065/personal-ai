@@ -79,7 +79,14 @@ are not tested.
   sandboxed Output panel with a console, Copy, and an Input box for `input()`
 - **Workspace files**: list, read, search by meaning (local embeddings) and write files
   in one folder, with approval or Do-it mode, and Undo for every write
-- **Reminders** shown in the app and as Windows notifications
+- **To-dos** with due dates, and a **Today** card on the empty chat: overdue and due
+  to-dos and the rest of today's reminders
+- **Reminders** shown in the app and as Windows notifications; they can repeat daily,
+  on weekdays, weekly or monthly
+- **Ask in chat**: "add renew insurance to my to-dos for Friday", "what's on my list?",
+  "mark it done", "remind me every weekday at 8:30 to take my pills". After the chat has
+  read a web page or a file, a new to-do or reminder waits for your approval, in case
+  the text planted it
 - **Memory** you can inspect and delete, used in every chat
 - **Small browsing tasks**: the model can do several things online:
   - search the web (DuckDuckGo);

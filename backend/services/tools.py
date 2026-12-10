@@ -21,11 +21,16 @@ class ToolResult:
 SUPPORTED_TOOLS = {
     "information", "list_files", "read_file", "search_files", "write_file",
     "web_lookup", "weather", "web_search", "open_page",
+    "add_todo", "list_todos", "complete_todo", "add_reminder",
 }
 TOOL_RISKS = {
     "information": 0, "list_files": 1, "read_file": 1, "search_files": 1, "write_file": 2,
     "web_lookup": 1, "weather": 1, "web_search": 1, "open_page": 1,
+    # Your own to-do list and reminders: small, reversible changes to your own data.
+    "add_todo": 1, "list_todos": 1, "complete_todo": 1, "add_reminder": 1,
 }
+# Tools that act on the signed-in person's own list. The server adds "owner" itself.
+PERSONAL_TOOLS = {"add_todo", "list_todos", "complete_todo", "add_reminder"}
 # Tools that send something over the internet (only the query or place name). See services/web.py.
 NETWORK_TOOLS = {"web_lookup", "weather", "web_search", "open_page"}
 
@@ -108,6 +113,17 @@ def execute_tool(tool_name: str, arguments: dict, settings: Settings) -> ToolRes
 
         module = browse if tool_name in {"web_search", "open_page"} else web
         return getattr(module, tool_name)(settings, arguments)
+    if tool_name in PERSONAL_TOOLS:
+        from backend.services import todos
+
+        owner = arguments.get("owner")
+        if not owner:
+            raise ToolError("This tool needs a signed-in owner.")
+        try:
+            summary, data = todos.PERSONAL_TOOLS[tool_name](owner, arguments)
+        except todos.PersonalToolError as exc:
+            raise ToolError(str(exc)) from exc
+        return ToolResult(summary, data)
     if tool_name == "search_files":
         from backend.services.search import search_workspace  # search imports this module
 

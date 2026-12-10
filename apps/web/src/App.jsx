@@ -9,6 +9,7 @@ import ResearchView from "./views/ResearchView.jsx";
 import MemoryView from "./views/MemoryView.jsx";
 import RemindersView, { formatWhen } from "./views/RemindersView.jsx";
 import FilesView from "./views/FilesView.jsx";
+import TodosView from "./views/TodosView.jsx";
 import TasksView from "./views/TasksView.jsx";
 import SecurityView from "./views/SecurityView.jsx";
 
@@ -16,6 +17,7 @@ const SUBTITLES = {
   chat: "Replies are generated on this computer.",
   research: "Free sources, scanned for prompt injection, summarized locally.",
   memory: "What the assistant remembers between conversations.",
+  todos: "Your to-do list, kept on this computer and encrypted.",
   reminders: "Alerts at the top of the app and as Windows notifications.",
   files: "Only the local assistant workspace is reachable.",
   tasks: "Anything with side effects waits for your approval.",
@@ -103,6 +105,7 @@ export default function App() {
     chat: <ChatView chat={chat} notify={notify} modelReady={modelReady} refreshSafety={refreshSafety} />,
     research: <ResearchView {...shared} />,
     memory: <MemoryView {...shared} />,
+    todos: <TodosView {...shared} />,
     reminders: <RemindersView reminders={reminders} />,
     files: <FilesView {...shared} />,
     tasks: <TasksView {...shared} />,
